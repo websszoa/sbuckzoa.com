@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { preload } from "react-dom";
 
 import "./globals.css";
@@ -11,6 +12,7 @@ import {
   APP_OG_IMAGE,
   APP_SITE_URL,
   APP_TITLE,
+  GTM_ID,
 } from "@/lib/constants";
 
 // ==========================================================
@@ -110,6 +112,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
         {children}
+
+        {/* ===== 구글 태그 매니저 =====
+            - 배포된 사이트에서만 켜요. (개발 중 방문이 통계에 섞이지 않게)
+            - afterInteractive: 화면이 뜬 뒤에 받아서 첫 화면 속도에 영향이 적어요. */}
+        {process.env.NODE_ENV === "production" && (
+          <>
+            <Script id="gtm-init" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`}
+            </Script>
+            <Script src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`} strategy="afterInteractive" />
+          </>
+        )}
       </body>
     </html>
   );

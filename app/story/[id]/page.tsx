@@ -22,6 +22,31 @@ export function generateStaticParams() {
   return getStories().map((store) => ({ id: store.id }));
 }
 
+/** 요일 → schema.org 요일 이름 */
+const DAYS: Record<string, string> = {
+  월: "Monday",
+  화: "Tuesday",
+  수: "Wednesday",
+  목: "Thursday",
+  금: "Friday",
+  토: "Saturday",
+  일: "Sunday",
+};
+
+/**
+ * 영업시간 → 구조화 데이터 ("월요일 07:00-21:00" 같은 줄만 바꿔요)
+ * - 구글 검색 결과에 영업시간이 나오는 데 도움이 돼요.
+ * - 형식이 다른 줄은 건너뛰어요.
+ */
+function openingHours(hours: string[]) {
+  return hours.flatMap((line) => {
+    const match = line.match(/^(\S)요일\s*(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})$/);
+    if (!match || !DAYS[match[1]]) return [];
+    const [, day, opens, closes] = match;
+    return [{ "@type": "OpeningHoursSpecification", dayOfWeek: DAYS[day], opens, closes }];
+  });
+}
+
 /** 검색 결과 · 공유 카드에 보이는 설명 (너무 길면 잘라요) */
 function describe(store: Store) {
   const text =
@@ -101,6 +126,7 @@ export default async function StoryPostPage({ params }: PageProps<"/story/[id]">
         address: { "@type": "PostalAddress", streetAddress: store.address, addressCountry: "KR" },
         geo: { "@type": "GeoCoordinates", latitude: store.lat, longitude: store.lng },
         ...(store.phone && { telephone: store.phone }),
+        ...(openingHours(store.hours).length > 0 && { openingHoursSpecification: openingHours(store.hours) }),
         ...(store.images[0] && { image: `${APP_SITE_URL}${store.images[0]}` }),
       },
     },

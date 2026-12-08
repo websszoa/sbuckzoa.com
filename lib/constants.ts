@@ -41,3 +41,6 @@ export const storeDetailUrl = (id: string) => `/data/stores/${encodeURIComponent
 
 /** 공유(카카오톡·SNS) 대표 이미지 1200×630 → public/og-image.png */
 export const APP_OG_IMAGE = "/og-image.png";
+
+/** 구글 태그 매니저 컨테이너 ID (방문 통계 · 광고 태그는 GTM 화면에서 관리해요) */
+export const GTM_ID = "GTM-K5SNZQFL";

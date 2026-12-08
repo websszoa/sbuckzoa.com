@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { JsonLd } from "@/components/layout/json-ld";
 import { PageStory } from "@/components/page/page-story";
-import { APP_NAME, APP_SITE_URL } from "@/lib/constants";
+import { APP_NAME, APP_OG_IMAGE, APP_SITE_URL } from "@/lib/constants";
 import { storyPath, storyTitle } from "@/lib/stories";
 import { getStories } from "@/lib/stores";
 
@@ -17,14 +17,20 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/story" },
+  alternates: {
+    canonical: "/story",
+    // RSS 주소 알려주기 (네이버 서치어드바이저 · RSS 리더가 찾아가요)
+    types: { "application/rss+xml": [{ url: "/story/rss.xml", title: `${TITLE} | ${APP_NAME}` }] },
+  },
+  // openGraph는 루트 설정과 합쳐지지 않아서 사진 · 사이트 이름까지 다시 적어요.
   openGraph: {
     type: "website",
     locale: "ko_KR",
     siteName: APP_NAME,
-    title: TITLE,
+    title: `${TITLE} | ${APP_NAME}`,
     description: DESCRIPTION,
     url: "/story",
+    images: [{ url: APP_OG_IMAGE, width: 1200, height: 630 }],
   },
 };
 
