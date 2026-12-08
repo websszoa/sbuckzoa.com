@@ -1,0 +1,8 @@
+# Cloudflare 캐시 설정
+# - /_next/static 파일은 이름에 해시가 붙어 내용이 바뀌면 이름도 바뀌어서 1년 저장해도 괜찮아요.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# 글꼴도 이름에 해시가 붙어요. (scripts/split-fonts.py)
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
