@@ -66,6 +66,12 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
+  // 검색엔진 사이트 소유 확인
+  // - 네이버 서치어드바이저: naver-site-verification
+  // - 구글 서치 콘솔 코드를 받으면 google: "코드" 를 추가하세요.
+  verification: {
+    other: { "naver-site-verification": "7311105f0dd65473e647535831dcfadd82a630cf" },
+  },
   // 주소·전화번호가 자동 링크로 바뀌지 않게 (매장 정보는 직접 링크로 만들어요)
   formatDetection: {
     telephone: false,
