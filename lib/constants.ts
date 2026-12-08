@@ -30,5 +30,14 @@ export const APP_KEYWORDS = [
   "스타벅스 공부",
 ];
 
+/** 문의 받을 이메일 (문의하기 팝업) */
+export const ADMIN_EMAIL = "helpzoa@naver.com";
+
+/** 지도 화면이 받는 가벼운 매장 데이터 (app/data/map-stores.json/route.ts) */
+export const MAP_STORES_URL = "/data/map-stores.json";
+
+/** 매장 하나 상세 정보 주소 (app/data/stores/[id]/route.ts) */
+export const storeDetailUrl = (id: string) => `/data/stores/${encodeURIComponent(id)}`;
+
 /** 공유(카카오톡·SNS) 대표 이미지 1200×630 → public/og-image.png */
 export const APP_OG_IMAGE = "/og-image.png";

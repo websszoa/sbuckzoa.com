@@ -6,3 +6,7 @@
 # 글꼴도 이름에 해시가 붙어요. (scripts/split-fonts.py)
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
+
+# 스벅 이야기 사진: 이름에 해시가 없어서 1주일만 저장해요. (같은 이름으로 사진을 바꿀 수 있어서)
+/images/*
+  Cache-Control: public, max-age=604800

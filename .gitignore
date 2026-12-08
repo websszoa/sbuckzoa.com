@@ -44,3 +44,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 스벅 이야기 사진 원본 (용량이 커서 git에서 빼요 · npm run images로 public/images에 WebP를 만들어요)
+/assets/images/

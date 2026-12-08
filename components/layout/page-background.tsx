@@ -44,7 +44,12 @@ export function PageBackground({ fixed = false }: { fixed?: boolean }) {
   );
 }
 
-/** 배경 이미지 하나 (위치 · 크기 · 회전은 className으로) */
+/**
+ * 배경 이미지 하나 (위치 · 크기 · 회전은 className으로)
+ * - 모두 첫 화면에 보여서 바로 불러와요. (loading="eager")
+ * - 커피잔은 화면에서 가장 큰 그림(LCP)이라 HTML에서 미리 받아요. (preload)
+ *   → 첫 화면 속도 점수(LCP)는 검색 순위에도 들어가요.
+ */
 function BgIcon({ src, className }: { src: string; className?: string }) {
   return (
     <Image
@@ -52,6 +57,8 @@ function BgIcon({ src, className }: { src: string; className?: string }) {
       alt=""
       width={160}
       height={160}
+      loading="eager"
+      preload={src === CUP}
       className={cn("absolute h-auto drop-shadow-[0_6px_8px_rgba(8,44,28,0.35)]", className)}
     />
   );

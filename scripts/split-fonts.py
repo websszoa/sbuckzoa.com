@@ -41,11 +41,8 @@ PRELOAD = "barunpen-regular"
 # 글자를 모을 폴더 (코드에 적힌 글자)
 CODE_FOLDERS = ("app", "components", "lib")
 
-# 글자를 모을 데이터 파일 (매장 이름·주소·설명 등)
-# 파일이 없으면 건너뛰어요. 매장 데이터를 R2로 옮기면 그 사본 경로로 바꾸세요.
-DATA_FILES = (
-    ROOT.parent / "sbuckzoa/src/lib/stores.json",
-)
+# 글자를 모을 데이터 파일 (매장 이름·주소·설명 등 → data/*.json)
+DATA_FILES = tuple(sorted((ROOT / "data").glob("*.json")))
 
 HANGUL = range(0xAC00, 0xD7A4)  # 한글 11,172자
 HANGUL_PARTS = 6
@@ -62,7 +59,8 @@ def site_chars() -> set[int]:
 
     for folder in CODE_FOLDERS:
         for path in (ROOT / folder).rglob("*"):
-            if path.suffix in {".ts", ".tsx", ".json", ".css"}:
+            # is_file: app/data/map-stores.json 처럼 이름이 .json인 폴더는 건너뛰어요
+            if path.is_file() and path.suffix in {".ts", ".tsx", ".json", ".css"}:
                 chars |= {ord(c) for c in path.read_text(encoding="utf-8")}
 
     for path in DATA_FILES:

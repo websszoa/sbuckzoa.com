@@ -101,7 +101,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   });
 
   return (
-    <html lang="ko" className="h-full antialiased">
+    <html lang="ko" className="h-full">
       <body className="flex min-h-full flex-col font-sans">
         <script
           type="application/ld+json"
