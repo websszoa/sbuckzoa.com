@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, Map } from "lucide-react";
+import { BookOpen, List, Map } from "lucide-react";
 import { cn } from "cn";
 
 import { PageBackground } from "@/components/layout/page-background";
@@ -9,7 +9,7 @@ import { APP_NAME, APP_SLOGAN } from "@/lib/constants";
 
 // ==========================================================
 // 메인(인트로) 화면
-// - 버튼은 링크(<a>)라서 검색엔진이 /map, /story 페이지를 따라갈 수 있어요.
+// - 버튼은 링크(<a>)라서 검색엔진이 /map, /list, /story 페이지를 따라갈 수 있어요.
 // ==========================================================
 
 /** 메인 버튼 공통 스타일 */
@@ -51,6 +51,10 @@ export function PageIntro() {
           <Link href="/map" className={INTRO_BUTTON_CLASS}>
             <Map className="size-4 sm:size-5" aria-hidden="true" />
             지도로 보기
+          </Link>
+          <Link href="/list" className={INTRO_BUTTON_CLASS}>
+            <List className="size-4 sm:size-5" aria-hidden="true" />
+            리스트로 보기
           </Link>
           <Link href="/story" className={cn(INTRO_BUTTON_CLASS, "bg-sprout")}>
             <BookOpen className="size-4 sm:size-5" aria-hidden="true" />

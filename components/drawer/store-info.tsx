@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import {
   Accessibility,
+  Baby,
   Armchair,
   Bike,
   Building2,
@@ -90,7 +91,10 @@ export function StoreInfo({ store }: { store: Store }) {
     <div className="mt-3 space-y-3">
       {store.description && (
         <figure className={cn(CARD, "relative px-4 pt-4 pb-3.5")}>
-          <Quote aria-hidden="true" className="absolute -top-2.5 left-3.5 size-5 fill-brand-gold text-brand-gold" />
+          <Quote
+            aria-hidden="true"
+            className="absolute -top-2.5 left-3.5 size-5 fill-brand-gold text-brand-gold"
+          />
           <blockquote className="barunpen-regular text-[13px] leading-relaxed break-keep text-brand">
             {store.description}
           </blockquote>
@@ -137,25 +141,40 @@ export function SpaceSection({
       {scale.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
           {scale.map((item) => (
-            <li key={item} className="barunpen-bold rounded-full bg-brand-100 px-2.5 py-0.5 text-[12px] text-brand">
+            <li
+              key={item}
+              className="barunpen-bold rounded-full bg-brand-100 px-2.5 py-0.5 text-[12px] text-brand"
+            >
               {item}
             </li>
           ))}
         </ul>
       )}
-      <BulletList items={notes} className={cn((scale.length > 0 || level) && "mt-2.5")} />
+      <BulletList
+        items={notes}
+        className={cn((scale.length > 0 || level) && "mt-2.5")}
+      />
     </Section>
   );
 }
 
-export function DirectionsSection({ directions }: { directions: string | null }) {
+export function DirectionsSection({
+  directions,
+}: {
+  directions: string | null;
+}) {
   const lines = directions ? cleanLines(directions) : [];
   if (lines.length === 0) return null;
   const { level, notes } = parseGrade("transport", lines);
   return (
     <Section icon={Route} title="찾아가는 길">
       {level && (
-        <LevelScale label="교통 등급" levels={GRADES.transport.levels} current={level} bad={GRADES.transport.bad} />
+        <LevelScale
+          label="교통 등급"
+          levels={GRADES.transport.levels}
+          current={level}
+          bad={GRADES.transport.bad}
+        />
       )}
       <BulletList items={notes} className={cn(level && "mt-2.5")} />
     </Section>
@@ -168,7 +187,31 @@ export function RestroomSection({ restroom }: { restroom: string[] }) {
   return (
     <Section icon={Toilet} title="화장실">
       {level && (
-        <LevelScale label="화장실 등급" levels={GRADES.restroom.levels} current={level} bad={GRADES.restroom.bad} />
+        <LevelScale
+          label="화장실 등급"
+          levels={GRADES.restroom.levels}
+          current={level}
+          bad={GRADES.restroom.bad}
+        />
+      )}
+      <BulletList items={notes} className={cn(level && "mt-2.5")} />
+    </Section>
+  );
+}
+
+/** 아이들 (아이 등급 + 유아 의자 · 기저귀 교환대 같은 안내) */
+export function ChildrenSection({ items }: { items: string[] }) {
+  if (items.length === 0) return null;
+  const { level, notes } = parseGrade("children", items);
+  return (
+    <Section icon={Baby} title="아이들">
+      {level && (
+        <LevelScale
+          label="아이 등급"
+          levels={GRADES.children.levels}
+          current={level}
+          bad={GRADES.children.bad}
+        />
       )}
       <BulletList items={notes} className={cn(level && "mt-2.5")} />
     </Section>
@@ -199,7 +242,10 @@ export function ServiceSection({ services }: { services: string[] }) {
         items={[
           ...services
             .filter((service) => !(service in PLACE_LABEL))
-            .map((service) => SERVICE_INFO[service] ?? { label: service, icon: Sparkles }),
+            .map(
+              (service) =>
+                SERVICE_INFO[service] ?? { label: service, icon: Sparkles },
+            ),
           ...services
             .filter((service) => service in PLACE_LABEL)
             .map((place) => ({ label: PLACE_LABEL[place], icon: MapPinned })),
@@ -296,22 +342,36 @@ export function HoursList({ hours }: { hours: string[] }) {
     else groups.push({ from: day, to: day, time });
   }
 
-  if (groups.length === 1 && hours.length === 7) return <>매일 {groups[0].time}</>;
+  if (groups.length === 1 && hours.length === 7)
+    return <>매일 {groups[0].time}</>;
   return (
     <ul className="space-y-0.5">
       {groups.map(({ from, to, time }) => (
         <li key={from}>
-          <span className="inline-block min-w-9">{from === to ? from : `${from}–${to}`}</span> {time}
+          <span className="inline-block min-w-9">
+            {from === to ? from : `${from}–${to}`}
+          </span>{" "}
+          {time}
         </li>
       ))}
     </ul>
   );
 }
 
-function DetailRow({ label, children }: { label: string; children: ReactNode }) {
+/** 매장 정보 한 줄: 점 + 항목 이름 | 값 (점은 아래 안내 목록과 같아요) */
+function DetailRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
   return (
     <div className="flex gap-3">
-      <dt className="w-16 shrink-0 text-brand/70">{label}</dt>
+      <dt className="flex w-16 shrink-0 gap-2 text-brand/70">
+        <span aria-hidden="true" className="mt-1.75 size-1.5 shrink-0 rounded-full bg-brand/40" />
+        {label}
+      </dt>
       <dd className="min-w-0 flex-1 text-brand-dark">{children}</dd>
     </div>
   );
@@ -320,19 +380,55 @@ function DetailRow({ label, children }: { label: string; children: ReactNode }) 
 /* ===== 지도 앱 바로가기 ===== */
 
 /** 네이버 지도 | 카카오 지도: 이 매장 위치를 지도 서비스에서 열기 */
-export function MapLinks({ store }: { store: Store }) {
+/**
+ * 네이버 · 카카오 지도 바로가기
+ * - brand: 각 회사 색 (네이버 초록 · 카카오 노랑) – 스벅 이야기 "한눈에 보기"
+ */
+export function MapLinks({
+  store,
+  brand = false,
+}: {
+  store: Store;
+  brand?: boolean;
+}) {
   const label = `스타벅스 ${store.name}점`;
   const links = [
     {
       name: "네이버 지도",
       href: `https://map.naver.com/p/search/${encodeURIComponent(label)}`,
+      // 네이버 초록 (#03C75A) + 흰 글자
+      brandClass: "bg-[#03C75A] text-white hover:bg-[#02b350]",
     },
     {
       // 카카오맵: 이름과 좌표로 핀을 꽂아 연다
       name: "카카오 지도",
       href: `https://map.kakao.com/link/map/${encodeURIComponent(label)},${store.lat},${store.lng}`,
+      // 카카오 노랑 (#FEE500) + 검정 글자 (#191919)
+      brandClass: "bg-[#FEE500] text-[#191919] hover:bg-[#f2da00]",
     },
   ];
+
+  if (brand) {
+    return (
+      <div className="grid grid-cols-2 gap-2">
+        {links.map(({ name, href, brandClass }) => (
+          <a
+            key={name}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(
+              "barunpen-bold flex h-9 items-center justify-center gap-1.5 rounded-full text-[13px] transition-colors",
+              brandClass,
+            )}
+          >
+            <MapPinned className="size-4" strokeWidth={2.2} />
+            {name}
+          </a>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="flex overflow-hidden rounded-2xl border border-brand-cream bg-white">
@@ -364,7 +460,14 @@ export function StudySection({ study }: { study: string[] }) {
 
   return (
     <Section icon={Laptop} title="공부 · 노트북">
-      {level && <LevelScale label="공부 등급" levels={STUDY_LEVELS} current={level} bad={GRADES.study.bad} />}
+      {level && (
+        <LevelScale
+          label="공부 등급"
+          levels={STUDY_LEVELS}
+          current={level}
+          bad={GRADES.study.bad}
+        />
+      )}
       <BulletList items={notes} className={cn(level && "mt-2.5")} />
     </Section>
   );
@@ -376,7 +479,8 @@ export function StudySection({ study }: { study: string[] }) {
 function parkingLines(parking: StoreParking): string[] {
   // 새 형식: parking 배열에 적힌 글을 고치거나 빼지 않고 순서 그대로
   // (첫 줄 "주차 편리, 설명"의 등급은 칸으로 보여주므로 설명만 남긴다)
-  if (parking.notes.length > 0) return parseGrade("parking", parking.notes).notes;
+  if (parking.notes.length > 0)
+    return parseGrade("parking", parking.notes).notes;
 
   // 예전 형식: 항목별로 나뉜 값 앞에 항목 이름을 붙인다
   const rows: [string, string | null][] = [
@@ -386,12 +490,17 @@ function parkingLines(parking: StoreParking): string[] {
     ["초과 요금", parking.method?.replace(/^초과\s*시\s*/, "") ?? null],
     ["정산 방법", parking.payment],
   ];
-  const details = rows.filter(([, value]) => value).map(([label, value]) => `${label}: ${value}`);
+  const details = rows
+    .filter(([, value]) => value)
+    .map(([label, value]) => `${label}: ${value}`);
 
-  if (parking.memo) return [...details, ...cleanLines(parking.memo.replaceAll(" / ", "\n"))];
+  if (parking.memo)
+    return [...details, ...cleanLines(parking.memo.replaceAll(" / ", "\n"))];
   if (details.length > 0) return details;
   // 정리된 칸이 하나도 없으면 원본 안내 문구를 번호만 떼고 보여준다
-  return cleanLines(parking.raw ?? "").filter((line) => !/^주차\s*(불)?가능$/.test(line));
+  return cleanLines(parking.raw ?? "").filter(
+    (line) => !/^주차\s*(불)?가능$/.test(line),
+  );
 }
 
 export function ParkingSection({ parking }: { parking: StoreParking | null }) {
@@ -413,16 +522,29 @@ export function ParkingSection({ parking }: { parking: StoreParking | null }) {
             canPark ? "bg-brand text-white" : "bg-muted text-muted-foreground",
           )}
         >
-          {canPark ? (parking.fee === "조건부무료" ? "조건부 무료" : (parking.fee ?? "주차 가능")) : "주차 불가"}
+          {canPark
+            ? parking.fee === "조건부무료"
+              ? "조건부 무료"
+              : (parking.fee ?? "주차 가능")
+            : "주차 불가"}
         </span>
       }
     >
-      {level && <LevelScale label="주차 등급" levels={PARKING_LEVELS} current={level} bad={GRADES.parking.bad} />}
+      {level && (
+        <LevelScale
+          label="주차 등급"
+          levels={PARKING_LEVELS}
+          current={level}
+          bad={GRADES.parking.bad}
+        />
+      )}
 
       <BulletList items={lines} className={cn(level && "mt-2.5")} />
 
       {!canPark && lines.length === 0 && (
-        <p className={cn(level && "mt-2.5")}>매장 전용 주차장이 없어요. 주변 공영주차장을 이용해 주세요.</p>
+        <p className={cn(level && "mt-2.5")}>
+          매장 전용 주차장이 없어요. 주변 공영주차장을 이용해 주세요.
+        </p>
       )}
     </Section>
   );
@@ -476,7 +598,10 @@ function LevelScale({
   className?: string;
 }) {
   return (
-    <ol aria-label={`${label}: ${current}`} className={cn("flex gap-1 rounded-full bg-brand-50 p-1", className)}>
+    <ol
+      aria-label={`${label}: ${current}`}
+      className={cn("flex gap-1 rounded-full bg-brand-50 p-1", className)}
+    >
       {levels.map((level) => (
         <li
           key={level}
@@ -499,8 +624,15 @@ function IconGrid({ items }: { items: { label: string; icon: LucideIcon }[] }) {
   return (
     <ul className="grid grid-cols-2 gap-1.5">
       {items.map(({ label, icon: Icon }) => (
-        <li key={label} className="flex items-center gap-2 rounded-xl bg-brand-50 px-2.5 py-2 text-brand-dark">
-          <Icon aria-hidden="true" className="size-4 shrink-0 text-brand" strokeWidth={2} />
+        <li
+          key={label}
+          className="flex items-center gap-2 rounded-xl bg-brand-50 px-2.5 py-2 text-brand-dark"
+        >
+          <Icon
+            aria-hidden="true"
+            className="size-4 shrink-0 text-brand"
+            strokeWidth={2}
+          />
           <span className="leading-tight">{label}</span>
         </li>
       ))}
@@ -509,7 +641,13 @@ function IconGrid({ items }: { items: { label: string; icon: LucideIcon }[] }) {
 }
 
 /** 점 목록 */
-function BulletList({ items, className }: { items: string[]; className?: string }) {
+function BulletList({
+  items,
+  className,
+}: {
+  items: string[];
+  className?: string;
+}) {
   if (items.length === 0) return null;
   return (
     <ul className={cn("space-y-1.5", className)}>
@@ -523,7 +661,15 @@ function BulletList({ items, className }: { items: string[]; className?: string 
   );
 }
 
-function InfoLine({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
+function InfoLine({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: LucideIcon;
+  label: string;
+  children: ReactNode;
+}) {
   return (
     <div className="flex items-center gap-2">
       <Icon aria-hidden="true" className="size-3.5 shrink-0 text-brand/60" />

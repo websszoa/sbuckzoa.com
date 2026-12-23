@@ -3,14 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "data": "node scripts/sync-data.mjs",
+    "predev": "node scripts/sync-data.mjs --if-missing",
     "dev": "next dev",
+    "prebuild": "node scripts/sync-data.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
-    "images": "node scripts/convert-images.mjs"
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -40,7 +42,6 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.5.1",
-    "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "wrangler": "^4.171.1"

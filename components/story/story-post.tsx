@@ -1,11 +1,10 @@
-import { Fragment } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CalendarDays, MapPin } from "lucide-react";
 import { cn } from "cn";
 
 import {
+  ChildrenSection,
   DirectionsSection,
-  MapLinks,
   ParkingSection,
   RestroomSection,
   ServiceSection,
@@ -14,6 +13,7 @@ import {
   StudySection,
 } from "@/components/drawer/store-info";
 import { STORY_PAPER } from "@/components/story/story-card";
+import { StoryGallery } from "@/components/story/story-gallery";
 import { StoryPhoto } from "@/components/story/story-photo";
 import { buttonVariants } from "@/components/ui/button";
 import { gradeSectionId, type GradeKind } from "@/lib/grades";
@@ -22,17 +22,17 @@ import type { Store } from "@/lib/stores";
 
 // ==========================================================
 // 스벅 이야기 글 본문 (블로그 글)
-// 제목 → 대표 사진 → 소개 → (섹션 + 사진 2장) 반복 → 남은 사진 → 지도 바로가기
+// 제목 → 대표 사진 → 소개 · 섹션들 (등급표 순서: 공간 · 공부·작업 · 주차 · 화장실 · 아이들 · 교통) → 사진 모음 (누르면 팝업 슬라이드) → 이전 · 다음 이야기
 // - 서버에서 글을 다 그려서 보내요. (검색엔진이 글 내용을 바로 읽어요)
 // ==========================================================
 
-/** 글 사이에 한 번에 넣는 사진 수 */
-const PHOTOS_PER_BREAK = 2;
-
 /** 아래 버튼 공통 스타일 */
-const NAV_BUTTON_CLASS = cn(buttonVariants({ variant: "forest", size: "lg" }), "barunpen-bold h-12 text-sm sm:px-6");
+const NAV_BUTTON_CLASS = cn(
+  buttonVariants({ variant: "forest", size: "lg" }),
+  "barunpen-bold h-auto min-w-0 flex-col gap-0.5 px-3 py-2.5 text-sm",
+);
 
-export function StoryPost({ store, next }: { store: Store; next: Store | null }) {
+export function StoryPost({ store, prev, next }: { store: Store; prev: Store | null; next: Store | null }) {
   const [cover, ...rest] = store.images;
 
   // 내용이 있는 덩어리만 (빈 섹션 자리에 사진만 이어지지 않게)
@@ -58,19 +58,23 @@ export function StoryPost({ store, next }: { store: Store; next: Store | null })
         <ParkingSection parking={store.parking} />
       </Anchor>
     ),
-    store.directions && (
-      <Anchor kind="transport">
-        <DirectionsSection directions={store.directions} />
-      </Anchor>
-    ),
     store.restroom.length > 0 && (
       <Anchor kind="restroom">
         <RestroomSection restroom={store.restroom} />
       </Anchor>
     ),
+    store.children.length > 0 && (
+      <Anchor kind="children">
+        <ChildrenSection items={store.children} />
+      </Anchor>
+    ),
+    store.directions && (
+      <Anchor kind="transport">
+        <DirectionsSection directions={store.directions} />
+      </Anchor>
+    ),
     store.services.length > 0 && <ServiceSection services={store.services} />,
   ].filter(Boolean);
-  const remaining = rest.slice(sections.length * PHOTOS_PER_BREAK);
 
   return (
     <div className="mx-auto w-full max-w-2xl">
@@ -104,51 +108,39 @@ export function StoryPost({ store, next }: { store: Store; next: Store | null })
         {/* ===== 본문 (매장 정보 창보다 글자를 조금 크게) ===== */}
         <div className="space-y-5 px-4 py-7 **:data-[slot=section-body]:text-[15px] sm:space-y-7 sm:px-10 sm:py-10">
           {sections.map((section, i) => (
-            <Fragment key={i}>
-              {section}
-              <PhotoGrid
-                name={store.name}
-                photos={rest.slice(i * PHOTOS_PER_BREAK, (i + 1) * PHOTOS_PER_BREAK)}
-                start={i * PHOTOS_PER_BREAK + 2}
-              />
-            </Fragment>
+            <div key={i}>{section}</div>
           ))}
 
-          <PhotoGrid name={store.name} photos={remaining} start={sections.length * PHOTOS_PER_BREAK + 2} />
-          <MapLinks store={store} />
+          {/* 대표 사진을 뺀 나머지 사진 (2번째 사진부터) */}
+          <StoryGallery photos={rest} name={store.name} start={2} />
         </div>
       </article>
 
-      {/* ===== 목록 · 다음 이야기 ===== */}
-      <nav aria-label="다른 이야기" className="mt-8 flex flex-col gap-3 sm:flex-row">
-        <Link href="/story" className={NAV_BUTTON_CLASS}>
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          목록으로
-        </Link>
-        {next && (
-          <Link href={storyPath(next.id)} className={cn(NAV_BUTTON_CLASS, "min-w-0 shrink bg-sprout px-5 sm:flex-1")}>
-            <span className="truncate">다음 이야기: {next.name}점</span>
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
-        )}
-      </nav>
-    </div>
-  );
-}
-
-/** 사진 2열 (홀수면 마지막 한 장은 넓게) */
-function PhotoGrid({ name, photos, start }: { name: string; photos: string[]; start: number }) {
-  if (photos.length === 0) return null;
-  return (
-    <div className="grid grid-cols-2 items-start gap-2 sm:gap-3">
-      {photos.map((src, i) => (
-        <StoryPhoto
-          key={src}
-          src={src}
-          alt={`스타벅스 ${name}점 사진 ${start + i}`}
-          className="overflow-hidden rounded-2xl last:odd:col-span-2"
-        />
-      ))}
+      {/* ===== 이전 이야기 | 다음 이야기 (5:5) ===== */}
+      {(prev || next) && (
+        <nav aria-label="다른 이야기" className="mt-8 grid grid-cols-2 gap-3">
+          {prev ? (
+            <Link href={storyPath(prev.id)} rel="prev" className={NAV_BUTTON_CLASS}>
+              <span className="flex items-center gap-1">
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                이전 이야기
+              </span>
+              <span className="barunpen-regular w-full truncate text-center text-xs opacity-75">{prev.name}점</span>
+            </Link>
+          ) : (
+            <span />
+          )}
+          {next && (
+            <Link href={storyPath(next.id)} rel="next" className={cn(NAV_BUTTON_CLASS, "bg-sprout")}>
+              <span className="flex items-center gap-1">
+                다음 이야기
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </span>
+              <span className="barunpen-regular w-full truncate text-center text-xs opacity-75">{next.name}점</span>
+            </Link>
+          )}
+        </nav>
+      )}
     </div>
   );
 }
@@ -159,10 +151,7 @@ function PhotoGrid({ name, photos, start }: { name: string; photos: string[]; st
  */
 function Anchor({ kind, children }: { kind: GradeKind; children: React.ReactNode }) {
   return (
-    <div
-      id={gradeSectionId(kind)}
-      className="scroll-mt-24"
-    >
+    <div id={gradeSectionId(kind)} className="scroll-mt-24">
       {children}
     </div>
   );

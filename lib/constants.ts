@@ -39,8 +39,11 @@ export const MAP_STORES_URL = "/data/map-stores.json";
 /** 매장 하나 상세 정보 주소 (app/data/stores/[id]/route.ts) */
 export const storeDetailUrl = (id: string) => `/data/stores/${encodeURIComponent(id)}`;
 
-/** 공유(카카오톡·SNS) 대표 이미지 1200×630 → public/og-image.png */
-export const APP_OG_IMAGE = "/og-image.png";
+/** 공유(카카오톡·SNS) 대표 이미지 1200×630 → public/icons/og-image.png */
+export const APP_OG_IMAGE = "/icons/og-image.png";
 
 /** 구글 태그 매니저 컨테이너 ID (방문 통계 · 광고 태그는 GTM 화면에서 관리해요) */
 export const GTM_ID = "GTM-K5SNZQFL";
+
+/** 사이트 주소 붙이기 ("/icons/og-image.png" → "https://sbuckzoa.com/icons/og-image.png" · 이미 전체 주소면 그대로) */
+export const absoluteUrl = (src: string) => (/^https?:\/\//.test(src) ? src : `${APP_SITE_URL}${src}`);

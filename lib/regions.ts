@@ -53,6 +53,9 @@ function parseRegion(address: string) {
   };
 }
 
+/** 주소 → 짧은 시·도 이름 ("서울특별시 중구 ..." → "서울") – 리스트 화면 지역 선택 */
+export const shortSido = (address: string) => parseRegion(address).sidoShort;
+
 /** 매장을 지역별로 묶어 개수와 평균 좌표를 구합니다. */
 export function groupStoresByRegion(
   stores: Pick<MapStore, "address" | "lat" | "lng">[],

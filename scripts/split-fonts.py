@@ -41,8 +41,8 @@ PRELOAD = "barunpen-regular"
 # 글자를 모을 폴더 (코드에 적힌 글자)
 CODE_FOLDERS = ("app", "components", "lib")
 
-# 글자를 모을 데이터 파일 (매장 이름·주소·설명 등 → data/*.json)
-DATA_FILES = tuple(sorted((ROOT / "data").glob("*.json")))
+# 글자를 모을 데이터 파일 (매장 이름·주소·설명 등 → .data/*.json · npm run data로 받아요)
+DATA_FILES = tuple(sorted((ROOT / ".data").glob("*.json")))
 
 HANGUL = range(0xAC00, 0xD7A4)  # 한글 11,172자
 HANGUL_PARTS = 6

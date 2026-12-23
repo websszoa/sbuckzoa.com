@@ -44,16 +44,17 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     images: [APP_OG_IMAGE],
   },
+  // 아이콘 파일은 public/icons에 있어요. (favicon.ico만 브라우저가 /favicon.ico로 직접 찾아서 public 바로 아래에 둬요)
   // 아이콘 원본
   // - 파비콘(favicon.ico · favicon-32.png): public/icons/kong.png (커피콩)
   // - 홈 화면 아이콘(apple-touch-icon · icon-192 · icon-512): public/icons/sbuckzoa.png (512px는 app/manifest.ts에서 써요)
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "48x48" },
-      { url: "/favicon-32.png", type: "image/png", sizes: "32x32" },
-      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+      { url: "/icons/favicon-32.png", type: "image/png", sizes: "32x32" },
+      { url: "/icons/icon-192.png", type: "image/png", sizes: "192x192" },
     ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
   },
   robots: {
     index: true,

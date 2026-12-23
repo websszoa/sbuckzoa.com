@@ -19,7 +19,11 @@ import type { MapStore, Store } from "@/lib/stores";
 // - PC(640px 이상): 오른쪽 패널 (왼쪽 목록과 함께 열 수 있어요)
 // - 모바일: 아래에서 올라오는 시트
 // - 이름 · 주소는 바로 보여주고, 사진 · 자세한 정보는 /data/stores/{id}에서 받아요.
+// - 지도 페이지 · 리스트 페이지가 같이 써요. (리스트는 좌표 · 내 위치 없이 열어요)
 // ==========================================================
+
+/** 상세창을 여는 데 필요한 매장 정보 (좌표가 있으면 내 위치와의 거리도 보여줘요) */
+export type DetailStore = Pick<MapStore, "id" | "name" | "address" | "story"> & Partial<LatLng>;
 
 export function DrawerDetail({
   store,
@@ -28,10 +32,10 @@ export function DrawerDetail({
   myLocation,
 }: {
   /** 고른 매장 (닫혀도 남겨 둬서 닫히는 동안 내용이 유지돼요) */
-  store: MapStore | null;
+  store: DetailStore | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  myLocation: LatLng | null;
+  myLocation?: LatLng | null;
 }) {
   const isDesktop = useMediaQuery("(min-width: 640px)");
 
@@ -45,7 +49,7 @@ export function DrawerDetail({
       disablePointerDismissal={isDesktop}
     >
       <DrawerContent className={drawerPanelClassName}>
-        {store && <StoreDetail key={store.id} store={store} myLocation={myLocation} />}
+        {store && <StoreDetail key={store.id} store={store} myLocation={myLocation ?? null} />}
       </DrawerContent>
     </Drawer>
   );
@@ -68,7 +72,7 @@ async function fetchStoreDetail(id: string): Promise<Store> {
   return store;
 }
 
-function StoreDetail({ store, myLocation }: { store: MapStore; myLocation: LatLng | null }) {
+function StoreDetail({ store, myLocation }: { store: DetailStore; myLocation: LatLng | null }) {
   const [detail, setDetail] = useState<Store | null>(() => detailCache.get(store.id) ?? null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0); // 숫자를 올리면 다시 받아요
@@ -87,7 +91,8 @@ function StoreDetail({ store, myLocation }: { store: MapStore; myLocation: LatLn
     };
   }, [store.id, retry]);
 
-  const distance = myLocation ? distanceKm(myLocation, store) : null;
+  const { lat, lng } = store;
+  const distance = myLocation && lat !== undefined && lng !== undefined ? distanceKm(myLocation, { lat, lng }) : null;
 
   return (
     // 헤더까지 함께 스크롤

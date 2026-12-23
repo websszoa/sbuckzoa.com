@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { APP_SITE_URL } from "@/lib/constants";
+import { absoluteUrl, APP_SITE_URL } from "@/lib/constants";
 import { storyPath } from "@/lib/stories";
 import { getStories } from "@/lib/stores";
 
@@ -17,12 +17,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: url("/"), changeFrequency: "weekly", priority: 1 },
     { url: url("/map"), changeFrequency: "weekly", priority: 0.9 },
+    { url: url("/list"), changeFrequency: "weekly", priority: 0.8 },
     { url: url("/story"), changeFrequency: "weekly", priority: 0.8 },
     ...getStories().map((store) => ({
       url: url(storyPath(store.id)),
       changeFrequency: "monthly" as const,
       priority: 0.7,
-      images: store.images.map(url),
+      images: store.images.map(absoluteUrl),
     })),
   ];
 }

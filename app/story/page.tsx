@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { JsonLd } from "@/components/layout/json-ld";
 import { PageStory } from "@/components/page/page-story";
-import { APP_NAME, APP_OG_IMAGE, APP_SITE_URL } from "@/lib/constants";
+import { absoluteUrl, APP_NAME, APP_OG_IMAGE, APP_SITE_URL } from "@/lib/constants";
 import { storyPath, storyTitle } from "@/lib/stories";
 import { getStories } from "@/lib/stores";
 
@@ -51,7 +51,7 @@ export default function StoryListPage() {
       "@type": "BlogPosting",
       headline: storyTitle(store),
       url: `${APP_SITE_URL}${storyPath(store.id)}`,
-      ...(store.images[0] && { image: `${APP_SITE_URL}${store.images[0]}` }),
+      ...(store.images[0] && { image: absoluteUrl(store.images[0]) }),
     })),
   };
 

@@ -1,18 +1,25 @@
 // ==========================================================
-// 매장 데이터 (data/*.json) – 서버에서만 불러요
-// - stores.json      : 전체 매장 (스타벅스 공식 정보)
-// - stores-2027.json : 직접 새로 쓴 매장 (stores.json에 없는 매장만 추가해요)
+// 매장 데이터 (.data/*.json) – 서버에서만 불러요
+// - 빌드할 때 GitHub에서 내려받아요. (scripts/sync-data.mjs)
+// - stores.json        : 전체 매장 (스타벅스 공식 정보 · data-starbucks · 손으로 관리)
+// - current.json       : 지금 영업 중인 매장 id (매일 자동 갱신) → 폐점 매장은 빼요
+// - changes.json       : 새로 생긴 매장 초안 (매일 자동 갱신) → stores.json에 없으면 넣어요
+// - sbuck-basic.json   : 스벅 이야기 기본 정보 (이름 · 소개 · 유형 · 뷰 · 위치) – 매장 id 키
+// - sbuck-details.json : 스벅 이야기 상세 정보 (영업시간 · 공간 · 공부 · 주차 · 화장실 · 교통 · 사진)
+// - 지도는 stores.json만, 스벅 이야기는 sbuck-*.json만 써요. (서로 섞지 않아요)
 // - 브라우저로는 정적 JSON으로 보내요.
 //   지도용 가벼운 목록 → app/data/map-stores.json/route.ts
 //   매장 하나 상세     → app/data/stores/[id]/route.ts
 // - 클라이언트 코드에서는 타입만 가져다 쓰세요. (import type)
 // ==========================================================
 
-import storesFile from "@/data/stores.json";
-import storiesFile from "@/data/stores-2027.json";
+import storesFile from "@/.data/stores.json";
+import currentFile from "@/.data/current.json";
+import changesFile from "@/.data/changes.json";
+import storyBasicFile from "@/.data/sbuck-basic.json";
+import storyDetailsFile from "@/.data/sbuck-details.json";
 import { normalizeGrade } from "@/lib/grades";
 import { getParkingSpaces, type ParkingLevel } from "@/lib/parking-level";
-import { getStoryPhotos } from "@/lib/story-photos";
 
 /** 주차 정보 (값이 없으면 null) */
 export type StoreParking = {
@@ -64,6 +71,8 @@ export type Store = {
   study: string[];
   /** 화장실 */
   restroom: string[];
+  /** 아이와 함께 (첫 줄은 "아이 가능, 설명" 같은 등급 줄) */
+  children: string[];
   /** 영업 시간 ["월요일 07:00-22:00", ...] */
   hours: string[];
   /** 매장 사진 주소 (스타벅스 공식 사진) */
@@ -136,7 +145,7 @@ function parseParkingList(value: unknown[]): StoreParking | null {
 
   for (const note of notes) {
     const line = note.trim();
-    const levelMatch = line.match(/^주차\s*(최적|편리|가능|불편|어려움|부적합)\s*,/);
+    const levelMatch = line.match(/^주차\s*(최적|편리|가능|불편|어려움|부적합|불가)\s*,/);
     const availability = line.match(/^주차\s*(가능|불가능|불가)$/);
     // "조건부무료, 무료"처럼 여러 개면 첫 번째를 대표로
     const feeMatch = line.match(/^(조건부\s*무료|무료|유료)(\s*,.*)?$/);
@@ -148,7 +157,7 @@ function parseParkingList(value: unknown[]): StoreParking | null {
   }
 
   return {
-    // 등급 줄만으로는 주차 가능으로 보지 않아요 ("주차 어려움, ..."도 등급 줄)
+    // 등급 줄만으로는 주차 가능으로 보지 않아요 ("주차 불가, ..."도 등급 줄)
     available: available ?? (fee || spaces ? "주차가능" : null),
     fee,
     spaces,
@@ -194,7 +203,8 @@ function toStore(raw: unknown): Store | null {
     // "리버뷰, 도시뷰"처럼 한 칸에 여러 개 적힌 것도 나눠요
     view: strList(r.view).flatMap((view) => view.split(/\s*,\s*/).filter(Boolean)),
     smoking: str(r.smoking),
-    pet: str(r.pet),
+    // 문구 목록이면 첫 줄 ("반려견 동반 가능", "매일 09:00~18:00 …")
+    pet: str(r.pet) ?? strList(r.pet)[0] ?? null,
     phone: str(r.phone),
     services: strList(r.services),
     parking: parseParking(r.parking),
@@ -202,6 +212,7 @@ function toStore(raw: unknown): Store | null {
     space: noteList(r.space),
     study: noteList(r.study),
     restroom: noteList(r.restroom),
+    children: noteList(r.children),
     hours: strList(r.hours),
     // http 사진은 https로 (보안 페이지에서 섞인 콘텐츠로 막히지 않게)
     images: strList(r.images).map((url) => url.replace(/^http:\/\//, "https://")),
@@ -218,19 +229,24 @@ const toList = (file: { item?: unknown[] }) =>
 let cache: Map<string, Store> | null = null;
 
 /**
- * 전체 매장 (id → Store)
- * - stores.json을 기본으로 쓰고, stores.json에 없는 매장만 stores-2027.json에서 추가해요.
+ * 전체 매장 (id → Store) – 공식 정보
+ * 1. stores.json (손으로 관리하는 기본 정보)
+ * 2. + 새로 생긴 매장 (changes.json 초안 · stores.json에 없는 것만)
+ * 3. − 문 닫은 매장 (current.json 영업 중 목록에 없는 것)
  */
 function getStoreMap(): Map<string, Store> {
   if (cache) return cache;
 
-  const byId = new Map(toList(storesFile).map((store) => [store.id, store]));
-  for (const story of toList(storiesFile)) {
-    if (!byId.has(story.id)) byId.set(story.id, story);
-  }
+  const map = new Map(toList(storesFile).map((store) => [store.id, store]));
+  const drafts = (changesFile.added ?? []).map((added: { draft?: unknown }) => added.draft);
+  for (const store of toList({ item: drafts })) if (!map.has(store.id)) map.set(store.id, store);
 
-  cache = byId;
-  return byId;
+  // 영업 중 목록이 비어 있으면 (받기 실패) 빼지 않고 그대로 써요
+  const open = new Set(currentFile.ids);
+  if (open.size > 0) for (const id of map.keys()) if (!open.has(id)) map.delete(id);
+
+  cache = map;
+  return cache;
 }
 
 /** 전체 매장 */
@@ -241,8 +257,8 @@ export const getStore = (id: string): Store | null => getStoreMap().get(id) ?? n
 
 /** 지도용 가벼운 목록 */
 export function getMapStores(): MapStore[] {
-  // 스벅 이야기 글이 있는 매장 (stores-2027.json)
-  const storyIds = new Set(toList(storiesFile).map((store) => store.id));
+  // 스벅 이야기 글이 있는 매장
+  const storyIds = new Set(Object.keys(storyBasics));
 
   return getStores().map((store) => ({
     id: store.id,
@@ -260,18 +276,78 @@ export function getMapStores(): MapStore[] {
 }
 
 // ----------------------------------------------------------
-// 스벅 이야기 (stores-2027.json만)
+// 스벅 이야기 (sbuck-basic.json + sbuck-details.json)
 // ----------------------------------------------------------
 
+type StoryBasic = {
+  name?: string;
+  summary?: string;
+  description?: string;
+  type?: string[];
+  view?: string[];
+  location?: { address?: string; latitude?: number; longitude?: number };
+};
+
+type StoryDetails = {
+  // 값 형식은 toStore에서 확인해요 (반려동물은 문구 목록일 때도 있어요)
+  info?: { opened?: unknown; smoking?: unknown; pet?: unknown; phone?: unknown };
+  transport?: string[];
+  images?: string[];
+  [key: string]: unknown;
+};
+
 /**
- * 스벅 이야기 글 목록
- * - 블로그처럼 stores-2027.json의 마지막 매장(가장 최근에 쓴 글)부터
- * - 사진은 직접 찍은 사진 (lib/story-photos.ts)
+ * 매장 id → 데이터
+ * - 새 구조: { kind, date, count, item: { "4883": {...} } }
+ * - 예전 구조: { "4883": {...} } (둘 다 읽어요)
+ */
+function itemsOf<T>(file: unknown): Record<string, T> {
+  const data = file as { item?: Record<string, T> } & Record<string, T>;
+  return data.item ?? data;
+}
+
+const storyBasics = itemsOf<StoryBasic>(storyBasicFile);
+const storyDetails = itemsOf<StoryDetails>(storyDetailsFile);
+
+let storyCache: Store[] | null = null;
+
+/**
+ * 스벅 이야기 글 하나 = sbuck-basic.json + sbuck-details.json 만 써요. (공식 정보는 섞지 않아요)
+ * - 교통(transport)은 "찾아오는 길"로 보여줘요.
+ */
+function toStory(id: string): Store | null {
+  const basic = storyBasics[id];
+  if (!basic) return null;
+  const { info = {}, ...details } = storyDetails[id] ?? {};
+
+  return toStore({
+    ...details,
+    id,
+    name: basic.name,
+    address: basic.location?.address,
+    lat: basic.location?.latitude,
+    lng: basic.location?.longitude,
+    type: basic.type,
+    view: basic.view,
+    description: basic.description,
+    opened: info.opened,
+    smoking: info.smoking,
+    pet: info.pet,
+    phone: info.phone,
+  });
+}
+
+/**
+ * 스벅 이야기 글 목록 (최근에 오픈한 매장부터)
+ * - 사진은 직접 찍은 사진 (sbuck-details.json의 images · img.sbuckzoa.com)
  */
 export function getStories(): Store[] {
-  return toList(storiesFile)
-    .map((store) => ({ ...store, images: getStoryPhotos(store.id) }))
-    .reverse();
+  if (storyCache) return storyCache;
+  storyCache = Object.keys(storyBasics)
+    .map(toStory)
+    .filter((store): store is Store => store !== null)
+    .sort((a, b) => (b.opened ?? "").localeCompare(a.opened ?? ""));
+  return storyCache;
 }
 
 /** 스벅 이야기 글 하나 (없으면 null) */

@@ -3,20 +3,16 @@ import { notFound } from "next/navigation";
 
 import { JsonLd } from "@/components/layout/json-ld";
 import { PageStoryPost } from "@/components/page/page-story-post";
-import { APP_NAME, APP_SITE_URL } from "@/lib/constants";
-import { distanceKm } from "@/lib/location";
+import { absoluteUrl, APP_NAME, APP_SITE_URL } from "@/lib/constants";
 import { getRegion, storyPath, storyTitle } from "@/lib/stories";
 import { getStories, getStory, type Store } from "@/lib/stores";
 
 // ==========================================================
-// /story/{매장 id} : 스벅 이야기 글 (stores-2027.json의 매장마다 한 페이지)
+// /story/{매장 id} : 스벅 이야기 글 (sbuck-basic.json의 매장마다 한 페이지)
 // - 빌드할 때 모든 글을 정적 HTML로 만들어요. 없는 id는 404
 // ==========================================================
 
 export const dynamicParams = false;
-
-/** "근처 이야기"에 보여줄 글 개수 */
-const NEARBY_COUNT = 3;
 
 export function generateStaticParams() {
   return getStories().map((store) => ({ id: store.id }));
@@ -95,14 +91,10 @@ export default async function StoryPostPage({ params }: PageProps<"/story/[id]">
   if (index < 0) notFound();
 
   const store = stories[index];
+  // 이전 · 다음 이야기 (목록 끝에서는 반대쪽 끝으로 이어져요)
+  const prev = stories.length > 1 ? stories[(index - 1 + stories.length) % stories.length] : null;
   const next = stories.length > 1 ? stories[(index + 1) % stories.length] : null;
 
-  // 근처 이야기: 지금 매장에서 가까운 순서로 몇 개 (직선거리)
-  const nearby = stories
-    .filter((other) => other.id !== store.id)
-    .map((other) => ({ store: other, km: distanceKm(store, other) }))
-    .sort((a, b) => a.km - b.km)
-    .slice(0, NEARBY_COUNT);
   const url = `${APP_SITE_URL}${storyPath(store.id)}`;
 
   // 구조화 데이터: 블로그 글 + 글이 다루는 매장(카페) + 이동 경로
@@ -116,7 +108,7 @@ export default async function StoryPostPage({ params }: PageProps<"/story/[id]">
       url,
       mainEntityOfPage: url,
       inLanguage: "ko-KR",
-      image: store.images.slice(0, 5).map((src) => `${APP_SITE_URL}${src}`),
+      image: store.images.slice(0, 5).map(absoluteUrl),
       author: { "@type": "Organization", name: APP_NAME, url: APP_SITE_URL },
       publisher: { "@type": "Organization", name: APP_NAME, url: APP_SITE_URL },
       isPartOf: { "@id": `${APP_SITE_URL}/story#blog` },
@@ -127,7 +119,7 @@ export default async function StoryPostPage({ params }: PageProps<"/story/[id]">
         geo: { "@type": "GeoCoordinates", latitude: store.lat, longitude: store.lng },
         ...(store.phone && { telephone: store.phone }),
         ...(openingHours(store.hours).length > 0 && { openingHoursSpecification: openingHours(store.hours) }),
-        ...(store.images[0] && { image: `${APP_SITE_URL}${store.images[0]}` }),
+        ...(store.images[0] && { image: absoluteUrl(store.images[0]) }),
       },
     },
     {
@@ -145,7 +137,7 @@ export default async function StoryPostPage({ params }: PageProps<"/story/[id]">
     <main className="flex-1">
       <JsonLd data={jsonLd} />
       {/* 화면: components/page/page-story-post.tsx */}
-      <PageStoryPost store={store} next={next} nearby={nearby} />
+      <PageStoryPost store={store} prev={prev} next={next} />
     </main>
   );
 }
