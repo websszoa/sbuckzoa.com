@@ -1,25 +1,23 @@
 // ==========================================================
 // 매장 데이터 (.data/*.json) – 서버에서만 불러요
 // - 빌드할 때 GitHub에서 내려받아요. (scripts/sync-data.mjs)
-// - stores.json        : 전체 매장 (스타벅스 공식 정보 · data-starbucks · 손으로 관리)
-// - current.json       : 지금 영업 중인 매장 id (매일 자동 갱신) → 폐점 매장은 빼요
-// - changes.json       : 새로 생긴 매장 초안 (매일 자동 갱신) → stores.json에 없으면 넣어요
+// - starbucks.json     : 전국 영업 중 매장 (스타벅스 공식 정보 · data-starbucks 16개 지역 · 매일 자동 갱신)
+//                        공식 형식 → 매장 원본 바꾸기는 lib/starbucks.ts
 // - sbuck-basic.json   : 스벅 이야기 기본 정보 (이름 · 소개 · 유형 · 뷰 · 위치) – 매장 id 키
 // - sbuck-details.json : 스벅 이야기 상세 정보 (영업시간 · 공간 · 공부 · 주차 · 화장실 · 교통 · 사진)
-// - 지도는 stores.json만, 스벅 이야기는 sbuck-*.json만 써요. (서로 섞지 않아요)
+// - 지도 · 리스트는 starbucks.json만, 스벅 이야기는 sbuck-*.json만 써요. (서로 섞지 않아요)
 // - 브라우저로는 정적 JSON으로 보내요.
 //   지도용 가벼운 목록 → app/data/map-stores.json/route.ts
 //   매장 하나 상세     → app/data/stores/[id]/route.ts
 // - 클라이언트 코드에서는 타입만 가져다 쓰세요. (import type)
 // ==========================================================
 
-import storesFile from "@/.data/stores.json";
-import currentFile from "@/.data/current.json";
-import changesFile from "@/.data/changes.json";
+import starbucksFile from "@/.data/starbucks.json";
 import storyBasicFile from "@/.data/sbuck-basic.json";
 import storyDetailsFile from "@/.data/sbuck-details.json";
 import { normalizeGrade } from "@/lib/grades";
 import { getParkingSpaces, type ParkingLevel } from "@/lib/parking-level";
+import { fromOfficial, type OfficialStore } from "@/lib/starbucks";
 
 /** 주차 정보 (값이 없으면 null) */
 export type StoreParking = {
@@ -228,24 +226,11 @@ const toList = (file: { item?: unknown[] }) =>
 
 let cache: Map<string, Store> | null = null;
 
-/**
- * 전체 매장 (id → Store) – 공식 정보
- * 1. stores.json (손으로 관리하는 기본 정보)
- * 2. + 새로 생긴 매장 (changes.json 초안 · stores.json에 없는 것만)
- * 3. − 문 닫은 매장 (current.json 영업 중 목록에 없는 것)
- */
+/** 전체 매장 (id → Store) – 공식 정보 (영업 중인 매장만 들어 있어요) */
 function getStoreMap(): Map<string, Store> {
   if (cache) return cache;
-
-  const map = new Map(toList(storesFile).map((store) => [store.id, store]));
-  const drafts = (changesFile.added ?? []).map((added: { draft?: unknown }) => added.draft);
-  for (const store of toList({ item: drafts })) if (!map.has(store.id)) map.set(store.id, store);
-
-  // 영업 중 목록이 비어 있으면 (받기 실패) 빼지 않고 그대로 써요
-  const open = new Set(currentFile.ids);
-  if (open.size > 0) for (const id of map.keys()) if (!open.has(id)) map.delete(id);
-
-  cache = map;
+  const official = (starbucksFile.item as OfficialStore[]).map(fromOfficial);
+  cache = new Map(toList({ item: official }).map((store) => [store.id, store]));
   return cache;
 }
 

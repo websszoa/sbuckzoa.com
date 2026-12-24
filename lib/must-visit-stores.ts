@@ -131,8 +131,7 @@ export const STUDY_CANDIDATE_STORE_NAMES = [
   "고양원당역점",
 ] as const;
 
-const normalizeStoreName = (name: string) =>
-  name.replace(/\s+/g, "").replace(/점$/, "").toLocaleUpperCase("ko-KR");
+const normalizeStoreName = (name: string) => name.replace(/\s+/g, "").replace(/점$/, "").toLocaleUpperCase("ko-KR");
 
 const MUST_VISIT_STORE_NAME_SET = new Set(
   [

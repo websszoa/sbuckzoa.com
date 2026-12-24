@@ -23,8 +23,7 @@ export function parseStudy(lines: string[]): {
   notes: string[];
 } {
   const graded = parseGrade("study", lines);
-  if (graded.level)
-    return { level: graded.level as StudyLevel, notes: graded.notes };
+  if (graded.level) return { level: graded.level as StudyLevel, notes: graded.notes };
 
   const [first = "", ...rest] = lines;
   const level = LEVEL_WORDS.find(([word]) => word.test(first))?.[1] ?? null;

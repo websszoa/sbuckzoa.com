@@ -14,7 +14,7 @@ import {
 } from "@/components/drawer/store-info";
 import { STORY_PAPER } from "@/components/story/story-card";
 import { StoryGallery } from "@/components/story/story-gallery";
-import { StoryPhoto } from "@/components/story/story-photo";
+import { StorySlider } from "@/components/story/story-slider";
 import { buttonVariants } from "@/components/ui/button";
 import { gradeSectionId, type GradeKind } from "@/lib/grades";
 import { formatOpened, getRegion, storyPath } from "@/lib/stories";
@@ -22,7 +22,7 @@ import type { Store } from "@/lib/stores";
 
 // ==========================================================
 // 스벅 이야기 글 본문 (블로그 글)
-// 제목 → 대표 사진 → 소개 · 섹션들 (등급표 순서: 공간 · 공부·작업 · 주차 · 화장실 · 아이들 · 교통) → 사진 모음 (누르면 팝업 슬라이드) → 이전 · 다음 이야기
+// 제목 → 사진 슬라이드 (페이지네이션) → 소개 · 섹션들 (등급표 순서: 공간 · 공부·작업 · 주차 · 화장실 · 아이들 · 교통) → 사진 모음 (누르면 팝업 슬라이드) → 이전 · 다음 이야기
 // - 서버에서 글을 다 그려서 보내요. (검색엔진이 글 내용을 바로 읽어요)
 // ==========================================================
 
@@ -33,7 +33,7 @@ const NAV_BUTTON_CLASS = cn(
 );
 
 export function StoryPost({ store, prev, next }: { store: Store; prev: Store | null; next: Store | null }) {
-  const [cover, ...rest] = store.images;
+  const rest = store.images.slice(1);
 
   // 내용이 있는 덩어리만 (빈 섹션 자리에 사진만 이어지지 않게)
   const sections = [
@@ -102,8 +102,8 @@ export function StoryPost({ store, prev, next }: { store: Store; prev: Store | n
           </div>
         </header>
 
-        {/* ===== 대표 사진 ===== */}
-        {cover && <StoryPhoto src={cover} alt={`스타벅스 ${store.name}점 대표 사진`} priority />}
+        {/* ===== 사진 슬라이드 (아래 점으로 몇 번째인지) ===== */}
+        <StorySlider images={store.images} name={store.name} />
 
         {/* ===== 본문 (매장 정보 창보다 글자를 조금 크게) ===== */}
         <div className="space-y-5 px-4 py-7 **:data-[slot=section-body]:text-[15px] sm:space-y-7 sm:px-10 sm:py-10">

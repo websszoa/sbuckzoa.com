@@ -34,7 +34,14 @@ export function PageStatus({
 
       <section className="relative z-10 mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center px-5 py-[max(4rem,env(safe-area-inset-top))] text-center">
         {/* 커피잔 + 상태 코드 */}
-        <Image src="/icons/coffee-sm.png" alt="" width={112} height={112} loading="eager" className="w-24 -rotate-6 sm:w-28" />
+        <Image
+          src="/icons/coffee-sm.png"
+          alt=""
+          width={112}
+          height={112}
+          loading="eager"
+          className="w-24 -rotate-6 sm:w-28"
+        />
         {code && (
           <p className="cafe24-proup mt-2 text-[clamp(4.5rem,22vw,7rem)] leading-none text-sprout [text-shadow:5px_5px_0_var(--color-forest-dark)]">
             {code}

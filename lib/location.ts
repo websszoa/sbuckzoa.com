@@ -27,8 +27,7 @@ export function requestMyLocation(): Promise<LatLng> {
 
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => resolve({ lat: coords.latitude, lng: coords.longitude }),
-      (error) =>
-        reject(error.code === error.PERMISSION_DENIED ? new LocationDeniedError() : new Error(error.message)),
+      (error) => reject(error.code === error.PERMISSION_DENIED ? new LocationDeniedError() : new Error(error.message)),
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
     );
   });

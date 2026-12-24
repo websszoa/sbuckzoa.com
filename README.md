@@ -41,9 +41,8 @@ npm run build     # 항상 새로 받기
 
 ```bash
 # 데이터 주소 (scripts/sync-data.mjs)
-.data/stores.json         # websszoa/data-starbucks/main/starbucks/stores.json   전체 매장 (지도)
-.data/changes.json        # websszoa/data-starbucks/main/starbucks/changes/latest.json   신규 매장 초안 (매일 갱신)
-.data/current.json        # websszoa/data-starbucks/main/starbucks/location/{16개 지역}/latest.json   영업 중 매장 id (매일 갱신)
+.data/starbucks.json      # websszoa/data-starbucks/main/starbucks/location/{16개 지역}/latest.json   영업 중 매장 (매일 갱신)
+                          # websszoa/data-starbucks/main/starbucks/details/{16개 지역}/latest.json    매장 상세 (합쳐서 저장 → lib/starbucks.ts)
 .data/sbuck-basic.json    # websszoa/data-cafe/main/data/sbuckzoa/sbuck-basic.json    스벅 이야기 기본
 .data/sbuck-details.json  # websszoa/data-cafe/main/data/sbuckzoa/sbuck-details.json  스벅 이야기 상세
 .data/sbuck-ratings.json  # websszoa/data-cafe/main/data/sbuckzoa/sbuck-ratings.json  평점 (아직 안 씀)

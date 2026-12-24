@@ -282,6 +282,16 @@ export function AboutSection({ store }: { store: Store }) {
 
 /* ===== 스벅 이야기의 매장 정보 (데이터에 적힌 값을 그대로) ===== */
 
+/**
+ * 공간(space) 문구에서 평수 · 좌석수 뽑기 (없으면 "-")
+ * - 평수: 2번째 문구 "약 90평 규모의 매장" → "약 90평"
+ * - 좌석수: 3번째 문구 "좌석수는 약 1OO석 정도" → "약 100석" (숫자 0 자리에 잘못 들어간 영문 O도 고쳐요)
+ */
+function spaceValue(line: string | undefined, unit: "평" | "석") {
+  const match = line?.match(new RegExp(`(약\\s*)?[\\dOo,]*\\d[\\dOo,]*\\s*${unit}`));
+  return match ? match[0].replace(/[Oo]/g, "0") : "-";
+}
+
 export function StoreDetailsSection({ store }: { store: Store }) {
   const rows: [string, string][] = [
     ["이름", `${store.name}점`],
@@ -292,6 +302,8 @@ export function StoreDetailsSection({ store }: { store: Store }) {
     ["애견", store.pet ?? ""],
     ["규모", store.scale.join(" · ")],
     ["뷰", store.view.join(" · ")],
+    ["평수", spaceValue(store.space[1], "평")],
+    ["좌석수", spaceValue(store.space[2], "석")],
   ];
 
   return (

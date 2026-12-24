@@ -61,10 +61,7 @@ export function groupStoresByRegion(
   stores: Pick<MapStore, "address" | "lat" | "lng">[],
   level: RegionLevel,
 ): RegionGroup[] {
-  const groups = new Map<
-    string,
-    { name: string; count: number; lat: number; lng: number }
-  >();
+  const groups = new Map<string, { name: string; count: number; lat: number; lng: number }>();
 
   for (const store of stores) {
     const { sido, sidoShort, sigungu } = parseRegion(store.address);

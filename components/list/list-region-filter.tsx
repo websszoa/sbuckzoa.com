@@ -13,6 +13,23 @@ import type { MapStore } from "@/lib/stores";
 //   · 전체 · 지역 표에서도 그 매장 이름 옆에 NEW · 예정 표시를 켜요
 // ==========================================================
 
+/** 버튼 줄: 한 줄로 (다 안 들어가면 옆으로 밀어서 보기 · PC는 가운데) – 스벅 이야기 지역 버튼도 같이 써요 */
+export const REGION_CHIPS_CLASS =
+  "-mx-4 flex gap-0.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-auto sm:w-fit sm:max-w-full sm:px-0";
+
+/** 버튼 하나 (고른 버튼은 연두색) */
+export const regionChipClass = (active: boolean) =>
+  cn(
+    "barunpen-bold shrink-0 cursor-pointer rounded-full border-2 px-2 py-1.5 text-[13px] whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sprout",
+    active
+      ? "border-forest-dark bg-sprout text-forest-dark"
+      : "border-mint/30 bg-forest-dark/30 text-cream hover:border-mint/60",
+  );
+
+/** 버튼 안 개수 "(715)" */
+export const regionCountClass = (active: boolean) =>
+  cn("ml-0.5 tabular-nums", active ? "text-forest-dark/70" : "text-mint/80");
+
 /** 전체 표의 매장 줄: <tbody data-all> <tr data-region="서울"> */
 const ALL_BODY = "#store-table tbody[data-all]";
 
@@ -63,12 +80,7 @@ export function ListRegionFilter({
     <>
       {rules.length > 0 && <style>{rules.join("\n")}</style>}
 
-      {/* 한 줄로 (다 안 들어가면 옆으로 밀어서 보기 · PC는 가운데) */}
-      <div
-        role="group"
-        aria-label="지역 선택"
-        className="-mx-4 flex gap-0.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-auto sm:w-fit sm:max-w-full sm:px-0"
-      >
+      <div role="group" aria-label="지역 선택" className={REGION_CHIPS_CLASS}>
         {buttons.map(({ value, label, count }) => {
           const active = selected === value;
           return (
@@ -77,19 +89,10 @@ export function ListRegionFilter({
               type="button"
               aria-pressed={active}
               onClick={() => select(value)}
-              className={cn(
-                "barunpen-bold shrink-0 cursor-pointer rounded-full border-2 px-2 py-1.5 text-[13px] whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-sprout",
-                active
-                  ? "border-forest-dark bg-sprout text-forest-dark"
-                  : "border-mint/30 bg-forest-dark/30 text-cream hover:border-mint/60",
-              )}
+              className={regionChipClass(active)}
             >
               {label}
-              {count !== null && (
-                <span className={cn("ml-0.5 tabular-nums", active ? "text-forest-dark/70" : "text-mint/80")}>
-                  ({count.toLocaleString()})
-                </span>
-              )}
+              {count !== null && <span className={regionCountClass(active)}>({count.toLocaleString()})</span>}
             </button>
           );
         })}
